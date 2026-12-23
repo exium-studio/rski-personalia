@@ -1,0 +1,32 @@
+# STAGING. Production tidak memakai file ini. Jalankan backend-api-web lebih dulu.
+# Panduan: "Staging dengan Docker" di backend-api-web/INSTALL.md
+# Dokploy: isi tab Environment, lalu Deploy.
+# Manual: docker compose --env-file docker/staging.env up -d --build
+#   --env-file wajib: tanpa itu Docker membaca .env repo, yang bisa berisi nilai production.
+name: sika-admin
+
+services:
+  sika-admin:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        REACT_APP_API_BASE_URL: ${SIKA_URL_ADMIN:-https://${SIKA_HOST:?isi SIKA_URL_ADMIN atau SIKA_HOST}:${SIKA_PORT_ADMIN:-3444}}
+        REACT_APP_TINY_MCE_API_KEY: ${SIKA_TINY_MCE_API_KEY:-}
+    image: sika-staging-admin
+    restart: unless-stopped
+    environment:
+      SIKA_HOST: ${SIKA_HOST:-localhost}
+    ports:
+      - "${SIKA_PORT_ADMIN:-3444}:443"
+    volumes:
+      # Menyimpan sertifikat agar tidak berganti setiap container dibuat ulang
+      - caddy:/data
+    networks: [sika-staging]
+
+volumes:
+  caddy:
+
+networks:
+  sika-staging:
+    external: true
