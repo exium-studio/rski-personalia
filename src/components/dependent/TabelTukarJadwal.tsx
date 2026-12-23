@@ -136,10 +136,10 @@ export default function TabelTUkarJadwal({ filterConfig }: Props) {
   ];
   const formattedData = data?.map((item: any) => {
     // const verif1Permission =
-    //   item?.verified_by?.[0]?.verifikator?.id === userData?.id ||
+    //   item?.relasi_verifikasi?.[0]?.verifikator?.id === userData?.id ||
     //   userData?.id === 1;
     // const verif2Permission =
-    //   item?.verified_by?.[1]?.verifikator?.id === userData?.id ||
+    //   item?.relasi_verifikasi?.[1]?.verifikator?.id === userData?.id ||
     //   userData?.id === 1;
 
     const verif1Permission = true;

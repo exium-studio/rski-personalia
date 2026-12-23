@@ -2,6 +2,7 @@ import {
   Alert,
   AlertDescription,
   AlertIcon,
+  Badge,
   Button,
   Center,
   FormControl,
@@ -62,6 +63,7 @@ import TabelElipsisText from "./TabelElipsisText";
 import TabelFooterConfig from "./TabelFooterConfig";
 import VerifikasiModal from "./VerifikasiModal";
 import VerifikatorName from "./VerifikatorName";
+import PresensiDiklatModal from "./PresensiDiklatModal";
 import MultiSelectKaryawanWithFilter from "./_Select/MultiSelectKaryawanWithFilter";
 import SearchComponent from "./input/SearchComponent";
 
@@ -480,6 +482,7 @@ const KonfirmasiPublikasiSertifikat = ({
   data,
   verif3Permission,
   verifikatorName,
+  isSuperAdmin,
 }: any) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   useBackOnClose(
@@ -490,6 +493,19 @@ const KonfirmasiPublikasiSertifikat = ({
   );
 
   const { countDown } = useCountdown({ initialValue: 10, conditions: isOpen });
+
+  // Peserta yang belum hadir penuh tidak menerima sertifikat
+  const { data: rekapPresensi } = useDataState<any[]>({
+    initialData: undefined,
+    url: `/api/rski/dashboard/perusahaan/diklat/${data.id}/presensi`,
+    conditions: isOpen,
+    dependencies: [isOpen],
+  });
+  const hadir =
+    rekapPresensi &&
+    new Map(rekapPresensi.map((p: any) => [p.user_id, p.berhak_sertifikat]));
+  const tidakHadir =
+    rekapPresensi?.filter((p: any) => !p.berhak_sertifikat).length || 0;
 
   const [search, setSearch] = useState("");
   const fd = data.list_peserta.filter((item: any) => {
@@ -584,6 +600,8 @@ const KonfirmasiPublikasiSertifikat = ({
                 <AlertDescription>
                   Sebelum publikasi sertifikat, pastikan peserta yang akan
                   menerima sertifikat sudah benar.
+                  {tidakHadir > 0 &&
+                    ` ${tidakHadir} peserta belum hadir penuh dan tidak akan menerima sertifikat.`}
                 </AlertDescription>
               </Alert>
 
@@ -596,7 +614,7 @@ const KonfirmasiPublikasiSertifikat = ({
                   inputValue={search}
                 />
 
-                <TambahKaryawan data={data} />
+                {isSuperAdmin && <TambahKaryawan data={data} />}
               </HStack>
             </CContainer>
 
@@ -631,11 +649,17 @@ const KonfirmasiPublikasiSertifikat = ({
                         maxW={"fit-content"}
                       />
 
-                      {data?.status_diklat?.id === 4 && (
+                      {hadir?.get(peserta?.user?.id) === false && (
+                        <Badge colorScheme="red" borderRadius={"full"}>
+                          Belum hadir penuh
+                        </Badge>
+                      )}
+
+                      {!data?.certificate_published && isSuperAdmin && (
                         <KonfirmasiDeleteUser
                           dataDiklat={data}
                           peserta={peserta}
-                          verif3Permission={verif3Permission}
+                          verif3Permission={isSuperAdmin}
                         />
                       )}
                     </HStack>
@@ -805,6 +829,15 @@ export default function TabelDiklat({ filterConfig }: Props) {
       },
     },
     {
+      th: "Presensi",
+      props: {
+        zIndex: 2,
+      },
+      cProps: {
+        justify: "center",
+      },
+    },
+    {
       th: "Kategori Acara",
       isSortable: true,
       props: {
@@ -879,19 +912,15 @@ export default function TabelDiklat({ filterConfig }: Props) {
     },
   ];
   const formattedData = data?.map((item: any) => {
-    // const verif1Permission =
-    //   item?.verified_by?.[0]?.verifikator?.id === userData?.id ||
-    //   userData?.id === 1;
-    // const verif2Permission =
-    //   item?.verified_by?.[1]?.verifikator?.id === userData?.id ||
-    //   userData?.id === 1;
-    // const verif3Permission =
-    //   item?.verified_by?.[2]?.verifikator?.id === userData?.id ||
-    //   userData?.id === 1;
-
-    const verif1Permission = true;
-    const verif2Permission = true;
-    const verif3Permission = true;
+    const isSuperAdmin = userData?.id === 1 || userData?.role?.id === 1;
+    const verifikator = (tahap: number) =>
+      item?.relasi_verifikasi?.[tahap - 1]?.verifikator;
+    const verif1Permission =
+      isSuperAdmin || verifikator(1)?.id === userData?.id;
+    const verif2Permission =
+      isSuperAdmin || verifikator(2)?.id === userData?.id;
+    const verif3Permission =
+      isSuperAdmin || verifikator(3)?.id === userData?.id;
 
     return {
       id: item.id,
@@ -961,6 +990,22 @@ export default function TabelDiklat({ filterConfig }: Props) {
           },
         },
         {
+          value: "",
+          // Presensi baru berlaku setelah diklat disetujui sampai tahap 3
+          td:
+            item.status_diklat?.id === 6 ? (
+              <PresensiDiklatModal
+                diklat={item}
+                editPermission={editPermission}
+              />
+            ) : (
+              "-"
+            ),
+          cProps: {
+            justify: "center",
+          },
+        },
+        {
           value: item.kategori_diklat?.label,
           td: item.kategori_diklat?.label,
         },
@@ -975,10 +1020,10 @@ export default function TabelDiklat({ filterConfig }: Props) {
             <>
               {item?.status_diklat?.id === 1 && (
                 <>
-                  {item?.verified_by?.[0]?.id === null &&
-                    userData?.id !== 1 && <VerifikatorBelumDitentukan />}
+                  {item?.relasi_verifikasi?.[0]?.id === null &&
+                    !isSuperAdmin && <VerifikatorBelumDitentukan />}
 
-                  {(item?.verified_by?.[0]?.id || userData?.id === 1) && (
+                  {(item?.relasi_verifikasi?.[0]?.id || isSuperAdmin) && (
                     <PermissionTooltip permission={verif1Permission}>
                       <VerifikasiModal
                         aria-label={`diklat-internal-verif-1-button-${item.id}`}
@@ -995,7 +1040,7 @@ export default function TabelDiklat({ filterConfig }: Props) {
 
               {[2, 3, 4, 5, 6, 7].includes(item?.status_diklat?.id) && (
                 <VerifikatorName
-                  nama={item?.verified_by?.[0]?.verifikator?.nama}
+                  nama={item?.relasi_verifikasi?.[0]?.verifikator?.nama}
                   verification={
                     [2, 4, 5, 6, 7].includes(item?.status_diklat?.id)
                       ? true
@@ -1021,15 +1066,15 @@ export default function TabelDiklat({ filterConfig }: Props) {
           value: "",
           td: (
             <>
-              {item?.verified_by?.[1]?.id === null && userData?.id !== 1 && (
+              {item?.relasi_verifikasi?.[1]?.id === null && !isSuperAdmin && (
                 <VerifikatorBelumDitentukan />
               )}
 
-              {(item?.verified_by?.[1]?.id || userData?.id === 1) && (
+              {(item?.relasi_verifikasi?.[1]?.id || isSuperAdmin) && (
                 <>
                   {[1, 3].includes(item?.status_diklat?.id) && (
                     <VerifikatorName
-                      nama={item?.verified_by?.[1]?.verifikator?.nama}
+                      nama={item?.relasi_verifikasi?.[1]?.verifikator?.nama}
                       verification={null}
                     />
                   )}
@@ -1049,15 +1094,12 @@ export default function TabelDiklat({ filterConfig }: Props) {
 
                   {[4, 5, 6, 7].includes(item?.status_diklat?.id) && (
                     <VerifikatorName
-                      nama={item?.verified_by?.[1]?.verifikator?.nama}
+                      nama={item?.relasi_verifikasi?.[1]?.verifikator?.nama}
                       verification={
                         [2, 3, 4, 6, 7].includes(item?.status_diklat?.id)
                           ? true
                           : false
                       }
-                      // verification={
-                      //   item?.status_diklat?.id === 4 ? true : false
-                      // }
                     />
                   )}
                 </>
@@ -1080,15 +1122,15 @@ export default function TabelDiklat({ filterConfig }: Props) {
           value: "",
           td: (
             <>
-              {item?.verified_by?.[1]?.id === null && userData?.id !== 1 && (
+              {item?.relasi_verifikasi?.[2]?.id === null && !isSuperAdmin && (
                 <VerifikatorBelumDitentukan />
               )}
 
-              {(item?.verified_by?.[1]?.id || userData?.id === 1) && (
+              {(item?.relasi_verifikasi?.[2]?.id || isSuperAdmin) && (
                 <>
-                  {[1, 2, 3, 7].includes(item?.status_diklat?.id) && (
+                  {[1, 2, 3, 5].includes(item?.status_diklat?.id) && (
                     <VerifikatorName
-                      nama={item?.verified_by?.[1]?.verifikator?.nama}
+                      nama={item?.relasi_verifikasi?.[2]?.verifikator?.nama}
                       verification={null}
                     />
                   )}
@@ -1108,7 +1150,7 @@ export default function TabelDiklat({ filterConfig }: Props) {
 
                   {[6, 7].includes(item?.status_diklat?.id) && (
                     <VerifikatorName
-                      nama={item?.verified_by?.[1]?.verifikator?.nama}
+                      nama={item?.relasi_verifikasi?.[2]?.verifikator?.nama}
                       verification={
                         item?.status_diklat?.id === 6 ? true : false
                       }
@@ -1136,7 +1178,8 @@ export default function TabelDiklat({ filterConfig }: Props) {
             <KonfirmasiPublikasiSertifikat
               data={item}
               verif3Permission={verif3Permission}
-              verifikatorName={item?.verified_by?.[1]?.verifikator?.nama}
+              isSuperAdmin={isSuperAdmin}
+              verifikatorName={item?.relasi_verifikasi?.[2]?.verifikator?.nama}
             />
           ),
           props: {

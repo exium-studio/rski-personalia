@@ -31,6 +31,14 @@ export default function StatusPersetujuanDiklatBadge({
       colorScheme = "red";
       // label = "Ditolak 2";
       break;
+    case 6:
+      colorScheme = "green";
+      // label = "Disetujui 3";
+      break;
+    case 7:
+      colorScheme = "red";
+      // label = "Ditolak 3";
+      break;
   }
 
   return (

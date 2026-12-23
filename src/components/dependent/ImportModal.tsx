@@ -1,15 +1,21 @@
 import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
   Button,
   ButtonProps,
   FormControl,
   FormErrorMessage,
   Icon,
+  ListItem,
   Modal,
   ModalBody,
   ModalContent,
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  Text,
+  UnorderedList,
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
@@ -49,6 +55,9 @@ export default function ImportModal({
   const toast = useToast();
   const { rt, setRt } = useRenderTrigger();
 
+  // Baris yang ditolak backend, hanya dikirim oleh import presensi
+  const [gagal, setGagal] = useState<any[]>([]);
+
   const formik = useFormik({
     validateOnChange: false,
     initialValues: { file: undefined },
@@ -84,9 +93,15 @@ export default function ImportModal({
         .post(url, payload)
         .then((r) => {
           if (r?.status === 200) {
-            backOnClose();
+            const barisGagal = r.data?.data?.gagal || [];
+            setGagal(barisGagal);
+            // Modal tetap terbuka agar daftar baris gagal bisa dibaca
+            if (barisGagal.length === 0) {
+              backOnClose();
+              resetForm();
+            }
             toast({
-              status: "success",
+              status: barisGagal.length > 0 ? "warning" : "success",
               title: r.data.message,
               isClosable: true,
               position: "bottom-right",
@@ -96,6 +111,7 @@ export default function ImportModal({
         })
         .catch((e) => {
           console.log(e);
+          setGagal(e?.response?.data?.data?.gagal || []);
           toast({
             status: "error",
             title:
@@ -177,14 +193,22 @@ export default function ImportModal({
         onClose={() => {
           backOnClose();
           formik.resetForm();
+          setGagal([]);
         }}
         initialFocusRef={initialRef}
         isCentered
+        scrollBehavior="inside"
       >
         <ModalOverlay />
         <ModalContent>
           <ModalHeader ref={initialRef}>
-            <DisclosureHeader title={title || "Import"} />
+            <DisclosureHeader
+              title={title || "Import"}
+              onClose={() => {
+                formik.resetForm();
+                setGagal([]);
+              }}
+            />
           </ModalHeader>
           <ModalBody>
             <Button
@@ -214,6 +238,25 @@ export default function ImportModal({
                 </FormErrorMessage>
               </FormControl>
             </form>
+
+            {gagal.length > 0 && (
+              <Alert status="warning" mt={4} alignItems={"start"}>
+                <AlertIcon />
+                <AlertDescription w={"100%"}>
+                  <Text fontWeight={600} mb={2}>
+                    {gagal.length} baris tidak diimport
+                  </Text>
+                  <UnorderedList maxH={"240px"} overflowY={"auto"}>
+                    {gagal.map((g: any, i: number) => (
+                      <ListItem key={i}>
+                        Baris {g.baris}
+                        {g.pin ? ` (PIN ${g.pin})` : ""}: {g.alasan}
+                      </ListItem>
+                    ))}
+                  </UnorderedList>
+                </AlertDescription>
+              </Alert>
+            )}
           </ModalBody>
           <ModalFooter gap={2}>
             <Button

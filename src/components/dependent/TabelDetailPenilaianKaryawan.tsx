@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   HStack,
   Modal,
@@ -14,9 +15,9 @@ import { useState } from "react";
 import { responsiveSpacing } from "../../constant/sizes";
 import useBackOnClose from "../../hooks/useBackOnClose";
 import backOnClose from "../../lib/backOnClose";
-import formatDate from "../../lib/formatDate";
 import formatNumber from "../../lib/formatNumber";
 import NotFound from "../independent/NotFound";
+import RekapPresensiPenilaian from "../independent/RekapPresensiPenilaian";
 import CustomTableContainer from "../wrapper/CustomTableContainer";
 import CustomTable from "./CustomTable";
 import DisclosureHeader from "./DisclosureHeader";
@@ -55,6 +56,12 @@ const PertanyaanJawabanModal = ({ data }: any) => {
             <DisclosureHeader title={"Pertanyaan & Jawaban"} />
           </ModalHeader>
           <ModalBody>
+            {data?.rekap_presensi && (
+              <Box mb={6}>
+                <RekapPresensiPenilaian data={data.rekap_presensi} />
+              </Box>
+            )}
+
             {data?.pertanyaan_jawaban?.map((item: any, i: number) => (
               <HStack
                 key={i}
@@ -103,14 +110,9 @@ export default function TabelDetailPenilaianKaryawan({ data }: Props) {
   const fd = data?.filter((item: any) => {
     const searchTerm = filterConfig?.search.toLowerCase();
 
-    const matchesSearchTerm = item?.presensi
-      ?.toLowerCase()
+    return (item?.jenis_penilaian?.nama || "")
+      .toLowerCase()
       .includes(searchTerm);
-    const matchesSearchTerm2 = formatDate(item?.tanggal)
-      ?.toLowerCase()
-      .includes(searchTerm);
-
-    return matchesSearchTerm || matchesSearchTerm2;
   });
 
   const formattedHeader = [

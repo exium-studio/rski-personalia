@@ -19,16 +19,20 @@ import { iconSize } from "../../constant/sizes";
 import useBackOnClose from "../../hooks/useBackOnClose";
 import backOnClose from "../../lib/backOnClose";
 import download from "../../lib/download";
+import formatDate from "../../lib/formatDate";
+import payloadMasaDiklat from "../../lib/payloadMasaDiklat";
 import req from "../../lib/req";
 import CContainer from "../wrapper/CContainer";
 import DisclosureHeader from "./DisclosureHeader";
-import FilterMasaDiklat from "./FilterMasaDiklat";
-import { endOfWeek, startOfWeek } from "date-fns";
-import DateRangePickerModal from "./input/DateRangePickerModal";
 
-interface Props extends ButtonProps {}
+interface Props extends ButtonProps {
+  filterConfig: any;
+}
 
-export default function ExportMasaDiklatModal({ ...props }: Props) {
+export default function ExportMasaDiklatModal({
+  filterConfig,
+  ...props
+}: Props) {
   const { isOpen, onOpen, onClose } = useDisclosure();
   useBackOnClose(`export-modal-${1}`, isOpen, onOpen, onClose);
   const initialRef = useRef(null);
@@ -36,33 +40,12 @@ export default function ExportMasaDiklatModal({ ...props }: Props) {
   const [loading, setLoading] = useState<boolean>(false);
   const toast = useToast();
 
-  const today = new Date();
-  const startOfWeekDate = startOfWeek(today, { weekStartsOn: 1 });
-  const endOfWeekDate = endOfWeek(today, { weekStartsOn: 1 });
-  const defaultRangeTgl = {
-    from: startOfWeekDate,
-    to: endOfWeekDate,
-  };
-  const defaultFilterConfig = {
-    masaDiklat: {
-      less_than: undefined as any,
-      more_than: undefined as any,
-    },
-    dateRange: defaultRangeTgl,
-  };
-  const [filterConfig, setFilterConfig] = useState<any>(defaultFilterConfig);
-
   const handleExport = () => {
     setLoading(true);
 
     const url = `/api/rski/dashboard/perusahaan/export-masa-diklat`;
 
-    const payload = {
-      less_than: filterConfig.masaDiklat.less_than * 3600,
-      more_than: filterConfig.masaDiklat.more_than * 3600,
-      tgl_mulai: filterConfig.dateRange.from,
-      tgl_selesai: filterConfig.dateRange.to,
-    };
+    const payload = payloadMasaDiklat(filterConfig);
 
     req
       .post(url, payload, {
@@ -143,48 +126,17 @@ export default function ExportMasaDiklatModal({ ...props }: Props) {
           </ModalHeader>
           <ModalBody>
             <Text opacity={0.6}>
-              Apakah anda yakin akan export (excel) semua data pada tabel ini?
+              Data yang diexport (excel) mengikuti pencarian dan filter pada tabel:
+              periode {formatDate(filterConfig.tgl_mulai)} -{" "}
+              {formatDate(filterConfig.tgl_selesai)},{" "}
+              {filterConfig.unit_kerja?.length
+                ? filterConfig.unit_kerja.map((u: any) => u.label).join(", ")
+                : "semua unit kerja"}
             </Text>
           </ModalBody>
 
           <ModalFooter>
             <CContainer gap={2}>
-              <CContainer gap={2}>
-                <FilterMasaDiklat
-                  id={"filter-masa-diklat-export"}
-                  inputValue={filterConfig.masaDiklat}
-                  onConfirm={(inputValue: any) => {
-                    setFilterConfig((ps: any) => ({
-                      ...ps,
-                      masaDiklat: {
-                        less_than: inputValue.less_than,
-                        more_than: inputValue.more_than,
-                      },
-                    }));
-                  }}
-                />
-
-                <DateRangePickerModal
-                  id="date-range"
-                  name="date-range"
-                  minW={"165px"}
-                  w={"100%"}
-                  onConfirm={(inputValue) => {
-                    setFilterConfig((ps: any) => ({
-                      ...ps,
-                      dateRange: {
-                        from: inputValue?.from,
-                        to: inputValue?.to,
-                      },
-                    }));
-                  }}
-                  inputValue={filterConfig.dateRange}
-                  maxRange={1830}
-                  nonNullable
-                  presetsConfig={["thisWeek", "thisMonth"]}
-                />
-              </CContainer>
-
               <ButtonGroup>
                 <Button
                   w={"100%"}

@@ -22,6 +22,7 @@ import formatDuration from "../../lib/formatDuration";
 import formatDurationShort from "../../lib/formatDurationShort";
 import formatNumber from "../../lib/formatNumber";
 import formatTime from "../../lib/formatTime";
+import payloadMasaDiklat from "../../lib/payloadMasaDiklat";
 import isObjectEmpty from "../../lib/isObjectEmpty";
 import NoData from "../independent/NoData";
 import NotFound from "../independent/NotFound";
@@ -130,9 +131,7 @@ export default function TabelMasaDiklat({ filterConfig }: Props) {
       initialData: undefined,
       url: `/api/rski/dashboard/perusahaan/get-masa-diklat?page=${pageConfig}`,
       payload: {
-        ...filterConfig,
-        more_than: filterConfig?.more_than * 3600,
-        less_than: filterConfig?.less_than * 3600,
+        ...payloadMasaDiklat(filterConfig),
       },
       limit: limitConfig,
       dependencies: [limitConfig, pageConfig, filterConfig],
@@ -160,6 +159,10 @@ export default function TabelMasaDiklat({ filterConfig }: Props) {
     },
     {
       th: "No. Induk Karyawan",
+      isSortable: true,
+    },
+    {
+      th: "Unit Kerja",
       isSortable: true,
     },
     {
@@ -209,6 +212,10 @@ export default function TabelMasaDiklat({ filterConfig }: Props) {
           value: item?.nik,
           td: item?.nik,
           isNumeric: true,
+        },
+        {
+          value: item?.unit_kerja?.nama_unit,
+          td: item?.unit_kerja?.nama_unit || "-",
         },
         {
           value: item?.masa_diklat,

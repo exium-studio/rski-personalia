@@ -19,6 +19,7 @@ export default function StatusVerifikasiBadge2({
         return "orange";
       case 3:
       case 5:
+      case 7:
         return "red";
     }
   };

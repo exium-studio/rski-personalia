@@ -29,6 +29,7 @@ import req from "../../lib/req";
 import ComponentSpinner from "../independent/ComponentSpinner";
 import FlexLine from "../independent/FlexLine";
 import NotFound from "../independent/NotFound";
+import RekapPresensiPenilaian from "../independent/RekapPresensiPenilaian";
 import CContainer from "../wrapper/CContainer";
 import DisclosureHeader from "./DisclosureHeader";
 import Retry from "./Retry";
@@ -54,6 +55,13 @@ const ListPertanyaanModal = ({
     url: `/api/rski/dashboard/perusahaan/jenis-penilaian/${jenisPenilaian?.id}`,
     conditions: user_id && isOpen && jenisPenilaian,
     dependencies: [user_id, jenisPenilaian, isOpen],
+  });
+
+  const { data: rekapPresensi } = useDataState<any>({
+    initialData: undefined,
+    url: `/api/rski/dashboard/perusahaan/penilaian/rekap-presensi/${user_id}`,
+    conditions: !!(user_id && isOpen),
+    dependencies: [user_id, isOpen],
   });
 
   const [loadingSubmit, setLoadingSubmit] = useState<boolean>(false);
@@ -167,6 +175,8 @@ const ListPertanyaanModal = ({
           </ModalHeader>
           <ModalBody pb={6}>
             <CContainer gap={4}>
+              <RekapPresensiPenilaian data={rekapPresensi} />
+
               {loading && <ComponentSpinner />}
 
               {!loading && (

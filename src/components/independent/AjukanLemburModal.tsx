@@ -1,8 +1,10 @@
 import {
   Button,
   ButtonProps,
+  Checkbox,
   FormControl,
   FormErrorMessage,
+  FormHelperText,
   FormLabel,
   Icon,
   Modal,
@@ -11,6 +13,7 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  SimpleGrid,
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
@@ -44,6 +47,7 @@ export default function AjukanLemburModal({ ...props }: Props) {
   const { rt, setRt } = useRenderTrigger();
 
   const [isShift, setIsShift] = useState<boolean>(false);
+  const [luarJadwal, setLuarJadwal] = useState<boolean>(false);
 
   const formik = useFormik({
     validateOnChange: false,
@@ -52,27 +56,58 @@ export default function AjukanLemburModal({ ...props }: Props) {
       jadwal: undefined as any,
       tgl_pengajuan: undefined as any,
       durasi: undefined as any,
+      jam_mulai: undefined as any,
+      jam_selesai: undefined as any,
       catatan: "",
     },
     validationSchema: yup.object().shape({
       karyawan: yup.object().required("Harus diisi"),
-      jadwal: isShift ? yup.object().required("Harus diisi") : yup.mixed(),
-      tgl_pengajuan: !isShift
+      jadwal:
+        isShift && !luarJadwal
+          ? yup.object().required("Harus diisi")
+          : yup.mixed(),
+      tgl_pengajuan:
+        !isShift || luarJadwal
+          ? yup.string().required("Harus diisi")
+          : yup.mixed(),
+      durasi: luarJadwal
+        ? yup.mixed()
+        : yup.string().required("Harus diisi"),
+      jam_mulai: luarJadwal
         ? yup.string().required("Harus diisi")
         : yup.mixed(),
-      durasi: yup.string().required("Harus diisi"),
+      jam_selesai: luarJadwal
+        ? yup
+            .string()
+            .required("Harus diisi")
+            .notOneOf(
+              [yup.ref("jam_mulai")],
+              "Tidak boleh sama dengan jam mulai",
+            )
+        : yup.mixed(),
       catatan: yup.string().required("Harus diisi"),
     }),
     onSubmit: (values, { resetForm }) => {
-      const payload = {
-        user_id: values.karyawan.value,
-        jadwal_id: values?.jadwal?.value,
-        tgl_pengajuan: values.tgl_pengajuan
-          ? formatDate(values.tgl_pengajuan, "short")
-          : null,
-        durasi: values.durasi,
-        catatan: values.catatan,
-      };
+      const tanggal = values.tgl_pengajuan
+        ? formatDate(values.tgl_pengajuan, "short")
+        : null;
+      const payload = luarJadwal
+        ? {
+            tipe_lembur: "luar_jadwal",
+            user_id: values.karyawan.value,
+            tgl_pengajuan: tanggal,
+            jam_mulai: values.jam_mulai,
+            jam_selesai: values.jam_selesai,
+            catatan: values.catatan,
+          }
+        : {
+            tipe_lembur: "terjadwal",
+            user_id: values.karyawan.value,
+            jadwal_id: isShift ? values?.jadwal?.value : null,
+            tgl_pengajuan: isShift ? null : tanggal,
+            durasi: values.durasi,
+            catatan: values.catatan,
+          };
       setLoading(true);
       req
         .post(`/api/rski/dashboard/jadwal-karyawan/lembur`, payload)
@@ -86,6 +121,7 @@ export default function AjukanLemburModal({ ...props }: Props) {
             });
             setRt(!rt);
             resetForm();
+            setLuarJadwal(false);
           }
         })
         .catch((e) => {
@@ -165,7 +201,25 @@ export default function AjukanLemburModal({ ...props }: Props) {
                 </FormErrorMessage>
               </FormControl>
 
-              {formik.values?.karyawan?.label2 === "Non-Shift" && (
+              <FormControl mb={4}>
+                <Checkbox
+                  colorScheme="ap"
+                  isChecked={luarJadwal}
+                  onChange={(e) => {
+                    setLuarJadwal(e.target.checked);
+                    formik.setErrors({});
+                  }}
+                >
+                  Lembur di luar jadwal kerja
+                </Checkbox>
+                <FormHelperText>
+                  Untuk lembur saat libur atau di luar jam kerja. Durasi dihitung
+                  dari jam mulai sampai jam selesai.
+                </FormHelperText>
+              </FormControl>
+
+              {(luarJadwal ||
+                formik.values?.karyawan?.label2 === "Non-Shift") && (
                 <FormControl mb={4} isInvalid={!!formik.errors.tgl_pengajuan}>
                   <FormLabel>
                     Tanggal Lembur
@@ -190,7 +244,7 @@ export default function AjukanLemburModal({ ...props }: Props) {
                 </FormControl>
               )}
 
-              {formik.values?.karyawan?.label2 === "Shift" && (
+              {!luarJadwal && formik.values?.karyawan?.label2 === "Shift" && (
                 <FormControl mb={4} isInvalid={!!formik.errors.jadwal}>
                   <FormLabel>
                     Jadwal
@@ -213,25 +267,71 @@ export default function AjukanLemburModal({ ...props }: Props) {
                 </FormControl>
               )}
 
-              <FormControl mb={4} isInvalid={!!formik.errors.durasi}>
-                <FormLabel>
-                  Durasi
-                  <RequiredForm />
-                </FormLabel>
-                <TimePickerModal
-                  id="ajukan-lembur"
-                  name="durasi"
-                  onConfirm={(input) => {
-                    formik.setFieldValue("durasi", input);
-                  }}
-                  inputValue={formik.values.durasi}
-                  placeholder="Tentukan Durasi"
-                  isError={!!formik.errors.durasi}
-                />
-                <FormErrorMessage>
-                  {formik.errors.durasi as string}
-                </FormErrorMessage>
-              </FormControl>
+              {luarJadwal && (
+                <SimpleGrid columns={2} gap={4}>
+                  <FormControl mb={4} isInvalid={!!formik.errors.jam_mulai}>
+                    <FormLabel>
+                      Jam Mulai
+                      <RequiredForm />
+                    </FormLabel>
+                    <TimePickerModal
+                      id="ajukan-lembur"
+                      name="jam_mulai"
+                      onConfirm={(input) => {
+                        formik.setFieldValue("jam_mulai", input);
+                      }}
+                      inputValue={formik.values.jam_mulai}
+                      placeholder="Jam Mulai"
+                      isError={!!formik.errors.jam_mulai}
+                    />
+                    <FormErrorMessage>
+                      {formik.errors.jam_mulai as string}
+                    </FormErrorMessage>
+                  </FormControl>
+
+                  <FormControl mb={4} isInvalid={!!formik.errors.jam_selesai}>
+                    <FormLabel>
+                      Jam Selesai
+                      <RequiredForm />
+                    </FormLabel>
+                    <TimePickerModal
+                      id="ajukan-lembur"
+                      name="jam_selesai"
+                      onConfirm={(input) => {
+                        formik.setFieldValue("jam_selesai", input);
+                      }}
+                      inputValue={formik.values.jam_selesai}
+                      placeholder="Jam Selesai"
+                      isError={!!formik.errors.jam_selesai}
+                    />
+                    <FormErrorMessage>
+                      {formik.errors.jam_selesai as string}
+                    </FormErrorMessage>
+                  </FormControl>
+                </SimpleGrid>
+              )}
+
+              {!luarJadwal && (
+                <FormControl mb={4} isInvalid={!!formik.errors.durasi}>
+                  <FormLabel>
+                    Durasi
+                    <RequiredForm />
+                  </FormLabel>
+                  <TimePickerModal
+                    id="ajukan-lembur"
+                    name="durasi"
+                    onConfirm={(input) => {
+                      formik.setFieldValue("durasi", input);
+                    }}
+                    inputValue={formik.values.durasi}
+                    placeholder="Tentukan Durasi"
+                    isError={!!formik.errors.durasi}
+                  />
+                  <FormErrorMessage>
+                    {formik.errors.durasi as string}
+                  </FormErrorMessage>
+                </FormControl>
+              )}
 
               <FormControl isInvalid={!!formik.errors.catatan}>
                 <FormLabel>

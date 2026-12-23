@@ -195,6 +195,11 @@ export default function DashboardPengumumanItemDetail({
           )}
         </HStack>
 
+        <Text fontSize={14} opacity={0.6}>
+          {initialData.tipe === "terbuka" ? "Terbuka" : "Tertutup"} · dibaca{" "}
+          {initialData.jumlah_dibaca ?? 0} karyawan
+        </Text>
+
         <Wrap mt={"auto"} pt={2} justify={"space-between"}>
           <Text fontSize={14} opacity={0.4}>
             diperbarui : {timeSince(initialData.updated_at as string)}

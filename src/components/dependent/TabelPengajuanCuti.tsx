@@ -281,10 +281,10 @@ export default function TabelPengajuanCuti({ filterConfig }: Props) {
   ];
   const formattedData = data?.map((item: any) => {
     // const verif1Permission =
-    //   item?.verified_by?.[0]?.verifikator?.id === userData?.id ||
+    //   item?.relasi_verifikasi?.[0]?.verifikator?.id === userData?.id ||
     //   userData?.id === 1;
     // const verif2Permission =
-    //   item?.verified_by?.[1]?.verifikator?.id === userData?.id ||
+    //   item?.relasi_verifikasi?.[1]?.verifikator?.id === userData?.id ||
     //   userData?.id === 1;
 
     const verif1Permission = true;
@@ -389,10 +389,10 @@ export default function TabelPengajuanCuti({ filterConfig }: Props) {
             <>
               {item?.status_cuti?.id === 1 && (
                 <>
-                  {item?.verified_by?.[0]?.id === null &&
+                  {item?.relasi_verifikasi?.[0]?.id === null &&
                     userData?.id !== 1 && <VerifikatorBelumDitentukan />}
 
-                  {(item?.verified_by?.[0]?.id || userData?.id === 1) && (
+                  {(item?.relasi_verifikasi?.[0]?.id || userData?.id === 1) && (
                     <PermissionTooltip permission={verif1Permission}>
                       <VerifikasiModal
                         aria-label={`cuti-verif-1-button-${item.id}`}
@@ -409,7 +409,7 @@ export default function TabelPengajuanCuti({ filterConfig }: Props) {
 
               {[2, 3, 4, 5].includes(item?.status_cuti?.id) && (
                 <VerifikatorName
-                  nama={item?.verified_by?.[0]?.verifikator?.nama}
+                  nama={item?.relasi_verifikasi?.[0]?.verifikator?.nama}
                   verification={
                     [2, 4, 5].includes(item?.status_cuti?.id) ? true : false
                   }
@@ -433,15 +433,15 @@ export default function TabelPengajuanCuti({ filterConfig }: Props) {
           value: "",
           td: (
             <>
-              {item?.verified_by?.[1]?.id === null && userData?.id !== 1 && (
+              {item?.relasi_verifikasi?.[1]?.id === null && userData?.id !== 1 && (
                 <VerifikatorBelumDitentukan />
               )}
 
-              {(item?.verified_by?.[1]?.id || userData?.id === 1) && (
+              {(item?.relasi_verifikasi?.[1]?.id || userData?.id === 1) && (
                 <>
                   {[1, 3].includes(item?.status_cuti?.id) && (
                     <VerifikatorName
-                      nama={item?.verified_by?.[1]?.verifikator?.nama}
+                      nama={item?.relasi_verifikasi?.[1]?.verifikator?.nama}
                       verification={null}
                     />
                   )}
@@ -461,7 +461,7 @@ export default function TabelPengajuanCuti({ filterConfig }: Props) {
 
                   {[4, 5].includes(item?.status_cuti?.id) && (
                     <VerifikatorName
-                      nama={item?.verified_by?.[1]?.verifikator?.nama}
+                      nama={item?.relasi_verifikasi?.[1]?.verifikator?.nama}
                       verification={item?.status_cuti?.id === 4 ? true : false}
                     />
                   )}

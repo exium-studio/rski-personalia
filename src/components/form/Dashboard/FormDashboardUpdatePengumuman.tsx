@@ -2,6 +2,9 @@ import {
   FormControl,
   FormErrorMessage,
   FormLabel,
+  HStack,
+  Radio,
+  RadioGroup,
   useToast,
 } from "@chakra-ui/react";
 import { useFormik } from "formik";
@@ -32,6 +35,7 @@ export default function FormDashboardUpdatePengumuman({
   const formik = useFormik({
     validateOnChange: false,
     initialValues: {
+      tipe: data.tipe || "tertutup",
       judul: data.judul,
       konten: data.konten,
       tgl_mulai: new Date(formatDate(data.tgl_mulai, "iso")),
@@ -46,15 +50,24 @@ export default function FormDashboardUpdatePengumuman({
       konten: yup.string().required("Harus diisi"),
       tgl_mulai: yup.string().required("Harus diisi"),
       tgl_berakhir: yup.string().required("Harus diisi"),
-      user_id: yup.array().required("Harus diisi"),
+      user_id: yup.array().when("tipe", {
+        is: "tertutup",
+        then: (schema) =>
+          schema.required("Harus diisi").min(1, "Pilih minimal satu karyawan"),
+        otherwise: (schema) => schema.nullable(),
+      }),
     }),
     onSubmit: (values, { resetForm }) => {
       const payload = {
+        tipe: values.tipe,
         judul: values.judul,
         konten: values.konten,
         tgl_mulai: formatDate(values.tgl_mulai, "short"),
         tgl_berakhir: formatDate(values.tgl_berakhir, "short"),
-        user_id: values?.user_id?.map((user: any) => user.value),
+        user_id:
+          values.tipe === "terbuka"
+            ? []
+            : values?.user_id?.map((user: any) => user.value),
         _method: "patch",
       };
       setLoading(true);
@@ -92,23 +105,47 @@ export default function FormDashboardUpdatePengumuman({
 
   return (
     <form id="updatePengumumanForm" onSubmit={formik.handleSubmit}>
-      <FormControl mb={4} isInvalid={!!formik.errors.user_id}>
+      <FormControl mb={4}>
         <FormLabel>
-          Karyawan Penerima
+          Tipe Pengumuman
           <RequiredForm />
         </FormLabel>
-        <MultiSelectKaryawanPenerimaWithFilter
-          name="user_id"
-          placeholder="Karyawan Penerima"
-          onConfirm={(input) => {
-            formik.setFieldValue("user_id", input);
+        <RadioGroup
+          value={formik.values.tipe}
+          onChange={(tipe) => {
+            formik.setFieldValue("tipe", tipe);
           }}
-          inputValue={formik.values.user_id}
-          optionsDisplay="chip"
-          isError={!!formik.errors.user_id}
-        />
-        <FormErrorMessage>{formik.errors.user_id as string}</FormErrorMessage>
+        >
+          <HStack gap={6}>
+            <Radio colorScheme="ap" value="terbuka">
+              Terbuka (semua karyawan)
+            </Radio>
+            <Radio colorScheme="ap" value="tertutup">
+              Tertutup (karyawan terpilih)
+            </Radio>
+          </HStack>
+        </RadioGroup>
       </FormControl>
+
+      {formik.values.tipe === "tertutup" && (
+        <FormControl mb={4} isInvalid={!!formik.errors.user_id}>
+          <FormLabel>
+            Karyawan Penerima
+            <RequiredForm />
+          </FormLabel>
+          <MultiSelectKaryawanPenerimaWithFilter
+            name="user_id"
+            placeholder="Karyawan Penerima"
+            onConfirm={(input) => {
+              formik.setFieldValue("user_id", input);
+            }}
+            inputValue={formik.values.user_id}
+            optionsDisplay="chip"
+            isError={!!formik.errors.user_id}
+          />
+          <FormErrorMessage>{formik.errors.user_id as string}</FormErrorMessage>
+        </FormControl>
+      )}
 
       <FormControl mb={4} isInvalid={formik.errors.judul ? true : false}>
         <FormLabel>

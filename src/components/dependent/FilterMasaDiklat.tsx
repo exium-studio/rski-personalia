@@ -75,7 +75,7 @@ const FilterMasaDiklat = (props: any) => {
         }}
       >
         <HStack>
-          {filterCount() && (
+          {filterCount() > 0 && (
             <Center
               position={"absolute"}
               right={"-6px"}

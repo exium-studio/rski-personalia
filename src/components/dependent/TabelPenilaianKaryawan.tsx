@@ -20,6 +20,7 @@ import isObjectEmpty from "../../lib/isObjectEmpty";
 import NoData from "../independent/NoData";
 import NotFound from "../independent/NotFound";
 import Skeleton from "../independent/Skeleton";
+import RekapPresensiPenilaian from "../independent/RekapPresensiPenilaian";
 import CContainer from "../wrapper/CContainer";
 import CustomTableContainer from "../wrapper/CustomTableContainer";
 import AvatarAndNameTableData from "./AvatarAndNameTableData";
@@ -72,6 +73,12 @@ const PenilaianList = ({ data }: { data: any }) => {
           </ModalHeader>
 
           <ModalBody px={0} className="scrollY">
+            {data?.rekap_presensi && (
+              <CContainer px={6} pb={4}>
+                <RekapPresensiPenilaian data={data.rekap_presensi} />
+              </CContainer>
+            )}
+
             <CContainer>
               {data?.pertanyaan_jawaban?.map((item: any, i: number) => {
                 return (

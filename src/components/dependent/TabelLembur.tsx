@@ -67,7 +67,11 @@ export default function TabelLembur({ filterConfig }: Props) {
       isSortable: true,
     },
     {
-      th: "Jam Kerja Jadwal",
+      th: "Tipe",
+      isSortable: true,
+    },
+    {
+      th: "Jam",
       isSortable: true,
       cProps: {
         justify: "center",
@@ -118,12 +122,19 @@ export default function TabelLembur({ filterConfig }: Props) {
         isDate: true,
       },
       {
-        value: item.jadwal?.shift?.jam_from,
-        td: `${formatTime(
-          item?.jadwal?.jam_from || item?.jadwal?.shift?.jam_from
-        )} - ${formatTime(
-          item?.jadwal?.jam_to || item?.jadwal?.shift?.jam_to
-        )}`,
+        value: item.tipe_lembur,
+        td: item.tipe_lembur === "luar_jadwal" ? "Luar jadwal" : "Terjadwal",
+      },
+      {
+        value: item.jam_mulai || item.jadwal?.shift?.jam_from,
+        td:
+          item.tipe_lembur === "luar_jadwal"
+            ? `${formatTime(item.jam_mulai)} - ${formatTime(item.jam_selesai)}`
+            : `${formatTime(
+                item?.jadwal?.jam_from || item?.jadwal?.shift?.jam_from,
+              )} - ${formatTime(
+                item?.jadwal?.jam_to || item?.jadwal?.shift?.jam_to,
+              )}`,
         isTime: true,
         cProps: {
           justify: "center",

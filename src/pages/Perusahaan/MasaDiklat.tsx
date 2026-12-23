@@ -2,6 +2,8 @@ import { HStack } from "@chakra-ui/react";
 import { useState } from "react";
 import ExportMasaDiklatModal from "../../components/dependent/ExportMasaDiklatModal";
 import FilterMasaDiklat from "../../components/dependent/FilterMasaDiklat";
+import MultiSelectUnitKerja from "../../components/dependent/_Select/MultiSelectUnitKerja";
+import DateRangePickerModal from "../../components/dependent/input/DateRangePickerModal";
 import SearchComponent from "../../components/dependent/input/SearchComponent";
 import TabelMasaDiklat from "../../components/dependent/TabelMasaDiklat";
 import CContainer from "../../components/wrapper/CContainer";
@@ -17,8 +19,12 @@ export default function MasaDiklat() {
   const lightDarkColor = useLightDarkColor();
 
   // Filter Config
+  const tahunIni = new Date().getFullYear();
   const defaultFilterConfig = {
     search: "",
+    unit_kerja: undefined as any,
+    tgl_mulai: new Date(tahunIni, 0, 1),
+    tgl_selesai: new Date(tahunIni, 11, 31),
     less_than: undefined as any,
     more_than: undefined as any,
   };
@@ -63,11 +69,47 @@ export default function MasaDiklat() {
               onConfirm={setFilterConfig}
             />
 
+            <DateRangePickerModal
+              id="masa-diklat-date-range"
+              name="date-range"
+              minW={"165px"}
+              w={"fit-content"}
+              onConfirm={(input) => {
+                setFilterConfig((ps: any) => ({
+                  ...ps,
+                  tgl_mulai: input?.from,
+                  tgl_selesai: input?.to,
+                }));
+              }}
+              inputValue={{
+                from: filterConfig.tgl_mulai,
+                to: filterConfig.tgl_selesai,
+              }}
+              maxRange={1830}
+              nonNullable
+              presetsConfig={["thisWeek", "thisMonth"]}
+            />
+
+            <MultiSelectUnitKerja
+              name="unit_kerja"
+              minW={"200px"}
+              w={"fit-content"}
+              onConfirm={(input) => {
+                setFilterConfig((ps: any) => ({ ...ps, unit_kerja: input }));
+              }}
+              inputValue={filterConfig.unit_kerja}
+              placeholder="Semua Unit Kerja"
+              withSearch
+            />
+
             <PermissionTooltip
               permission={exportPermissions}
               boxProps={{ w: "fit-content" }}
             >
-              <ExportMasaDiklatModal />
+              <ExportMasaDiklatModal
+                filterConfig={filterConfig}
+                isDisabled={!exportPermissions}
+              />
             </PermissionTooltip>
           </HStack>
 
