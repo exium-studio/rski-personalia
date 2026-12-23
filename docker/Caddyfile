@@ -1,39 +1,20 @@
 {
 	admin off
-	auto_https disable_redirects
-	skip_install_trust
-	default_sni {$SIKA_HOST}
 }
 
-(sika) {
+# HTTPS diurus oleh Dokploy (Traefik)
+:80 {
 	encode gzip
-
-	# Hanya dipakai staging tanpa domain, saat API dibuka lewat alamat frontend ini
-	handle /api/* {
-		reverse_proxy sika-api-web:80
-	}
+	root * /srv
 
 	# File JS lama harus 404, bukan index.html
 	handle /static/* {
-		root * /srv
 		file_server
 	}
 
 	handle {
-		root * /srv
 		header Cache-Control no-cache
 		try_files {path} /index.html
 		file_server
 	}
-}
-
-# Untuk reverse proxy yang sudah punya sertifikat sendiri
-:80 {
-	import sika
-}
-
-# Sertifikat buatan sendiri, browser akan memberi peringatan satu kali
-https://{$SIKA_HOST} {
-	tls internal
-	import sika
 }

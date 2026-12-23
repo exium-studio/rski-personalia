@@ -15,17 +15,9 @@ services:
         REACT_APP_TINY_MCE_API_KEY: ${SIKA_TINY_MCE_API_KEY:-}
     image: sika-staging-admin
     restart: unless-stopped
-    environment:
-      SIKA_HOST: ${SIKA_HOST:-localhost}
     ports:
-      - "${SIKA_PORT_ADMIN:-3444}:443"
-    volumes:
-      # Menyimpan sertifikat agar tidak berganti setiap container dibuat ulang
-      - caddy:/data
+      - "3100:80"
     networks: [sika-staging]
-
-volumes:
-  caddy:
 
 networks:
   sika-staging:
