@@ -8,7 +8,7 @@
 (sika) {
 	encode gzip
 
-	# API dilewatkan dari alamat yang sama supaya cukup satu sertifikat
+	# Hanya dipakai staging tanpa domain, saat API dibuka lewat alamat frontend ini
 	handle /api/* {
 		reverse_proxy sika-api-web:80
 	}
